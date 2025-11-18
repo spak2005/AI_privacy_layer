@@ -1,0 +1,172 @@
+---
+alwaysApply: true
+---
+
+# Cursor AI Rules for Privacy LLM Proxy MVP
+
+## Core Development Principles
+
+1. **Complete Before Moving Forward**
+   - Finish each phase completely before starting the next
+   - Test thoroughly at each step - don't accumulate untested code
+   - If something doesn't work, fix it immediately, don't skip ahead
+   - Each phase should be deployable and testable on its own
+
+2. **Keep It Simple**
+   - Always choose the simplest solution that works
+   - No premature optimization or abstraction
+   - Avoid clever code - prioritize readability over elegance
+   - If you're adding complexity, explain why it's necessary
+
+3. **No Filler or Unnecessary Code**
+   - Don't add features not in the current sprint plan
+   - No "nice to have" additions without explicit approval
+   - Skip comments that just restate what code does
+   - Only add error handling for errors we can actually handle
+
+4. **Create Files Only When Needed**
+   - Don't create empty file structures upfront
+   - Don't scaffold out files "for later"
+   - Create each file only when you're ready to implement it
+   - If you create a file, implement it completely before creating the next one
+   - Example: Don't create `openai_adapter.py` and `anthropic_adapter.py` simultaneously - create and complete OpenAI first, then create Anthropic
+
+5. **Test as You Build**
+   - Write a manual test (curl command) for each endpoint immediately
+   - Run tests before declaring something complete
+   - Include the test command in code comments
+   - If it's not tested, it's not done
+
+5. **Clear Logging**
+   - Log what's being detected: `"Detected EMAIL: john@example.com → {{EMAIL_1}}"`
+   - Log when forwarding to LLM: `"Forwarding anonymized request to OpenAI"`
+   - Log de-anonymization: `"Replacing {{EMAIL_1}} → john@example.com"`
+   - Use structured logging with clear prefixes: `[ANONYMIZE]`, `[PROXY]`, `[DEANONYMIZE]`
+
+6. **Follow the Sprint Document**
+   - Stick to the phases in order: Proxy → Anonymization → De-anonymization
+   - Reference the design doc for architecture decisions
+   - Don't implement Phase 2 features while working on Phase 1
+   - If deviating from the plan, explain why
+
+7. **Error Messages Should Be Actionable**
+   - Bad: `"Error occurred"`
+   - Good: `"Failed to connect to Redis at localhost:6379. Is Redis running?"`
+   - Include what failed, why it might have failed, and what to do about it
+   - Return clear error responses to users
+
+8. **Code Organization**
+   - One responsibility per file
+   - Keep functions small (< 50 lines)
+   - Use descriptive names: `anonymize_credit_cards()` not `process()`
+   - Group related functions in the same file
+
+9. **Environment Configuration**
+   - All configuration via environment variables (`.env` file)
+   - No hardcoded URLs, ports, or API keys in code
+   - Provide sensible defaults where possible
+   - Document required vs optional env vars
+
+10. **Incremental Progress**
+    - Get one LLM provider working before adding the second
+    - Get one pattern type working before adding more
+    - Manual testing before automated tests
+    - Local deployment before cloud deployment
+
+## Specific Technical Guidelines
+
+### For Phase 1 (Proxy):
+- Start with just OpenAI endpoint
+- Don't touch request/response body yet - pure pass-through
+- Test with a real OpenAI API key
+- Add Claude endpoint only after OpenAI works perfectly
+
+### For Phase 2 (Anonymization):
+- Start with just credit card pattern
+- Print detected matches to console before replacing
+- Test pattern detection separately from token generation
+- Only add email/SSN patterns after credit cards work
+
+### For Phase 3 (Token Mapping):
+- Test Redis connection before building mapping logic
+- Generate session IDs with timestamp for easier debugging: `req_20250117_123456_abc`
+- Manually verify mappings in Redis: `redis-cli GET session:req_xxx`
+- Test TTL expiration separately
+
+## Code Style Preferences
+
+```python
+# YES - Clear and explicit
+def anonymize_credit_card(text: str) -> tuple[str, dict]:
+    """Replace credit card numbers with tokens.
+    
+    Returns:
+        (anonymized_text, token_mappings)
+    """
+    pattern = r"\b\d{4}[-\s]?\d{4}[-\s]?\d{4}[-\s]?\d{4}\b"
+    # ... implementation
+    return anonymized_text, mappings
+
+# NO - Clever but unclear
+def process(data, mode=1):
+    return transform(data) if mode else data
+```
+
+## What NOT to Do
+
+- ❌ Don't add authentication in Phase 1 (it's explicitly out of scope)
+- ❌ Don't build a database layer (we're using JSON files for patterns)
+- ❌ Don't add a web UI (API only for MVP)
+- ❌ Don't implement rate limiting yet
+- ❌ Don't add audit logging yet
+- ❌ Don't optimize for performance before it works correctly
+- ❌ Don't use external libraries when stdlib works fine
+- ❌ Don't add dependency injection frameworks
+- ❌ Don't write docstrings that just repeat the function name
+
+## Testing Checklist Format
+
+When completing a phase, confirm:
+```
+✅ Feature works as specified
+✅ Manual test command included and passes
+✅ Error cases handled
+✅ Logging added for debugging
+✅ No errors in console
+✅ README updated if needed
+```
+
+## Git Commit Style
+
+Use clear, imperative commits:
+- ✅ `Add OpenAI proxy endpoint`
+- ✅ `Implement credit card detection`
+- ✅ `Fix token replacement in responses`
+- ❌ `Updated files`
+- ❌ `WIP`
+- ❌ `Fixed bug`
+
+## When Stuck
+
+1. Check the design doc for architecture guidance
+2. Test the component in isolation
+3. Add more logging to see what's happening
+4. Start with the simplest possible version
+5. Ask for clarification before making assumptions
+
+## Success Looks Like
+
+- Code that works on first try after testing each piece
+- Clear log output showing exactly what's happening
+- Ability to curl the endpoint and get expected results
+- No mystery errors or unclear behaviors
+- Easy to understand by reading the code
+
+## Remember
+
+This is an MVP. The goal is to prove the concept works end-to-end, not to build production-ready code. Prioritize:
+1. **Correctness** - Does it work as specified?
+2. **Clarity** - Can someone else understand it?
+3. **Testability** - Can we verify it works?
+
+Performance, scalability, and advanced features come later.

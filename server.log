@@ -1,0 +1,143 @@
+INFO:     Started server process [59470]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:59530 - "GET /health HTTP/1.1" 200 OK
+2025-11-18 14:26:02,592 - app.api.proxy - INFO - [PROXY] Received OpenAI request for model: gpt-4
+2025-11-18 14:26:02,592 - app.adapters.openai_adapter - INFO - [PROXY] Forwarding request to OpenAI API
+2025-11-18 14:26:02,595 - httpx - DEBUG - load_ssl_context verify=True cert=None trust_env=True http2=False
+2025-11-18 14:26:02,595 - httpx - DEBUG - load_verify_locations cafile='/Library/Frameworks/Python.framework/Versions/3.10/lib/python3.10/site-packages/certifi/cacert.pem'
+2025-11-18 14:26:02,601 - httpcore.connection - DEBUG - connect_tcp.started host='api.openai.com' port=443 local_address=None timeout=60.0 socket_options=None
+2025-11-18 14:26:02,628 - httpcore.connection - DEBUG - connect_tcp.complete return_value=<httpcore._backends.anyio.AnyIOStream object at 0x1041e1540>
+2025-11-18 14:26:02,628 - httpcore.connection - DEBUG - start_tls.started ssl_context=<ssl.SSLContext object at 0x1040e3240> server_hostname='api.openai.com' timeout=60.0
+2025-11-18 14:26:02,646 - httpcore.connection - DEBUG - start_tls.complete return_value=<httpcore._backends.anyio.AnyIOStream object at 0x1041a7e80>
+2025-11-18 14:26:02,647 - httpcore.http11 - DEBUG - send_request_headers.started request=<Request [b'POST']>
+2025-11-18 14:26:02,647 - httpcore.http11 - DEBUG - send_request_headers.complete
+2025-11-18 14:26:02,647 - httpcore.http11 - DEBUG - send_request_body.started request=<Request [b'POST']>
+2025-11-18 14:26:02,647 - httpcore.http11 - DEBUG - send_request_body.complete
+2025-11-18 14:26:02,647 - httpcore.http11 - DEBUG - receive_response_headers.started request=<Request [b'POST']>
+2025-11-18 14:26:04,811 - httpcore.http11 - DEBUG - receive_response_headers.complete return_value=(b'HTTP/1.1', 200, b'OK', [(b'Date', b'Tue, 18 Nov 2025 20:26:04 GMT'), (b'Content-Type', b'application/json'), (b'Transfer-Encoding', b'chunked'), (b'Connection', b'keep-alive'), (b'access-control-expose-headers', b'X-Request-ID'), (b'openai-organization', b'user-xjbsmoxzfyy9km8phttgxrgk'), (b'openai-processing-ms', b'325'), (b'openai-project', b'proj_aukWl9KppZGO5l22h0ITTyR2'), (b'openai-version', b'2020-10-01'), (b'x-envoy-upstream-service-time', b'1434'), (b'x-ratelimit-limit-requests', b'10000'), (b'x-ratelimit-limit-tokens', b'10000'), (b'x-ratelimit-remaining-requests', b'9999'), (b'x-ratelimit-remaining-tokens', b'9991'), (b'x-ratelimit-reset-requests', b'8.64s'), (b'x-ratelimit-reset-tokens', b'54ms'), (b'x-request-id', b'req_7393b7eeabfb4993838fa0f3e78fe3a9'), (b'x-openai-proxy-wasm', b'v0.1'), (b'cf-cache-status', b'DYNAMIC'), (b'Set-Cookie', b'__cf_bm=Z3DuZ3Xj0xpoYvGt970Eaa1VnXPh25N8Pc5yqV5CBhM-1763497564-1.0.1.1-vZKfZ7Az7CUv4ojLb.mJ3uX8S6WPYiY_AMtxWFvadh7QgWh2Jwi3P9SgqsnmWEDZrclMIHiMuF0.GCq8yd5kNju.a0VkHZIt1djvbuabiek; path=/; expires=Tue, 18-Nov-25 20:56:04 GMT; domain=.api.openai.com; HttpOnly; Secure; SameSite=None'), (b'Strict-Transport-Security', b'max-age=31536000; includeSubDomains; preload'), (b'X-Content-Type-Options', b'nosniff'), (b'Set-Cookie', b'_cfuvid=8NTASW8SiIyug3VU1o15xFbW3G..8cfsgmTfxjiHS9k-1763497564800-0.0.1.1-604800000; path=/; domain=.api.openai.com; HttpOnly; Secure; SameSite=None'), (b'Server', b'cloudflare'), (b'CF-RAY', b'9a0a3356e9381461-AUS'), (b'Content-Encoding', b'gzip'), (b'alt-svc', b'h3=":443"; ma=86400')])
+2025-11-18 14:26:04,814 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-11-18 14:26:04,814 - httpcore.http11 - DEBUG - receive_response_body.started request=<Request [b'POST']>
+2025-11-18 14:26:04,815 - httpcore.http11 - DEBUG - receive_response_body.complete
+2025-11-18 14:26:04,815 - httpcore.http11 - DEBUG - response_closed.started
+2025-11-18 14:26:04,816 - httpcore.http11 - DEBUG - response_closed.complete
+2025-11-18 14:26:04,816 - httpcore.connection - DEBUG - close.started
+2025-11-18 14:26:04,817 - httpcore.connection - DEBUG - close.complete
+2025-11-18 14:26:04,817 - app.api.proxy - INFO - [PROXY] Successfully received response from OpenAI
+INFO:     127.0.0.1:59537 - "POST /v1/proxy/openai/chat/completions HTTP/1.1" 200 OK
+2025-11-18 14:26:11,085 - app.api.proxy - INFO - [PROXY] Received Anthropic request for model: claude-sonnet-4-20250514
+2025-11-18 14:26:11,085 - app.adapters.anthropic_adapter - INFO - [PROXY] Forwarding request to Anthropic API
+2025-11-18 14:26:11,086 - httpx - DEBUG - load_ssl_context verify=True cert=None trust_env=True http2=False
+2025-11-18 14:26:11,086 - httpx - DEBUG - load_verify_locations cafile='/Library/Frameworks/Python.framework/Versions/3.10/lib/python3.10/site-packages/certifi/cacert.pem'
+2025-11-18 14:26:11,090 - httpcore.connection - DEBUG - connect_tcp.started host='api.anthropic.com' port=443 local_address=None timeout=60.0 socket_options=None
+2025-11-18 14:26:11,134 - httpcore.connection - DEBUG - connect_tcp.complete return_value=<httpcore._backends.anyio.AnyIOStream object at 0x1041a6890>
+2025-11-18 14:26:11,134 - httpcore.connection - DEBUG - start_tls.started ssl_context=<ssl.SSLContext object at 0x1040e3ac0> server_hostname='api.anthropic.com' timeout=60.0
+2025-11-18 14:26:11,205 - httpcore.connection - DEBUG - start_tls.complete return_value=<httpcore._backends.anyio.AnyIOStream object at 0x1041a7d00>
+2025-11-18 14:26:11,205 - httpcore.http11 - DEBUG - send_request_headers.started request=<Request [b'POST']>
+2025-11-18 14:26:11,206 - httpcore.http11 - DEBUG - send_request_headers.complete
+2025-11-18 14:26:11,206 - httpcore.http11 - DEBUG - send_request_body.started request=<Request [b'POST']>
+2025-11-18 14:26:11,206 - httpcore.http11 - DEBUG - send_request_body.complete
+2025-11-18 14:26:11,206 - httpcore.http11 - DEBUG - receive_response_headers.started request=<Request [b'POST']>
+2025-11-18 14:26:13,307 - httpcore.http11 - DEBUG - receive_response_headers.complete return_value=(b'HTTP/1.1', 200, b'OK', [(b'Date', b'Tue, 18 Nov 2025 20:26:13 GMT'), (b'Content-Type', b'application/json'), (b'Transfer-Encoding', b'chunked'), (b'Connection', b'keep-alive'), (b'Content-Encoding', b'gzip'), (b'anthropic-ratelimit-input-tokens-limit', b'2000000'), (b'anthropic-ratelimit-input-tokens-remaining', b'2000000'), (b'anthropic-ratelimit-input-tokens-reset', b'2025-11-18T20:26:12Z'), (b'anthropic-ratelimit-output-tokens-limit', b'400000'), (b'anthropic-ratelimit-output-tokens-remaining', b'400000'), (b'anthropic-ratelimit-output-tokens-reset', b'2025-11-18T20:26:13Z'), (b'anthropic-ratelimit-requests-limit', b'4000'), (b'anthropic-ratelimit-requests-remaining', b'3999'), (b'anthropic-ratelimit-requests-reset', b'2025-11-18T20:26:11Z'), (b'retry-after', b'51'), (b'anthropic-ratelimit-tokens-limit', b'2400000'), (b'anthropic-ratelimit-tokens-remaining', b'2400000'), (b'anthropic-ratelimit-tokens-reset', b'2025-11-18T20:26:12Z'), (b'request-id', b'req_011CVFyy7aghJnq8cW1Eq559'), (b'strict-transport-security', b'max-age=31536000; includeSubDomains; preload'), (b'anthropic-organization-id', b'e4e6679c-f928-4c24-b279-f0c5487bd9c0'), (b'x-envoy-upstream-service-time', b'1991'), (b'cf-cache-status', b'DYNAMIC'), (b'X-Robots-Tag', b'none'), (b'Server', b'cloudflare'), (b'CF-RAY', b'9a0a338c68cd1455-AUS')])
+2025-11-18 14:26:13,307 - httpx - INFO - HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2025-11-18 14:26:13,308 - httpcore.http11 - DEBUG - receive_response_body.started request=<Request [b'POST']>
+2025-11-18 14:26:13,308 - httpcore.http11 - DEBUG - receive_response_body.complete
+2025-11-18 14:26:13,309 - httpcore.http11 - DEBUG - response_closed.started
+2025-11-18 14:26:13,309 - httpcore.http11 - DEBUG - response_closed.complete
+2025-11-18 14:26:13,310 - httpcore.connection - DEBUG - close.started
+2025-11-18 14:26:13,310 - httpcore.connection - DEBUG - close.complete
+2025-11-18 14:26:13,310 - app.api.proxy - INFO - [PROXY] Successfully received response from Anthropic
+INFO:     127.0.0.1:59544 - "POST /v1/proxy/anthropic/messages HTTP/1.1" 200 OK
+2025-11-18 14:27:53,946 - app.api.proxy - INFO - [PROXY] Received OpenAI request for model: gpt-4
+2025-11-18 14:27:53,946 - app.adapters.openai_adapter - INFO - [PROXY] Forwarding request to OpenAI API
+2025-11-18 14:27:53,946 - httpx - DEBUG - load_ssl_context verify=True cert=None trust_env=True http2=False
+2025-11-18 14:27:53,946 - httpx - DEBUG - load_verify_locations cafile='/Library/Frameworks/Python.framework/Versions/3.10/lib/python3.10/site-packages/certifi/cacert.pem'
+2025-11-18 14:27:53,951 - httpcore.connection - DEBUG - connect_tcp.started host='api.openai.com' port=443 local_address=None timeout=60.0 socket_options=None
+2025-11-18 14:27:53,993 - httpcore.connection - DEBUG - connect_tcp.complete return_value=<httpcore._backends.anyio.AnyIOStream object at 0x105b260e0>
+2025-11-18 14:27:53,993 - httpcore.connection - DEBUG - start_tls.started ssl_context=<ssl.SSLContext object at 0x105b04340> server_hostname='api.openai.com' timeout=60.0
+2025-11-18 14:27:54,042 - httpcore.connection - DEBUG - start_tls.complete return_value=<httpcore._backends.anyio.AnyIOStream object at 0x1041a7dc0>
+2025-11-18 14:27:54,042 - httpcore.http11 - DEBUG - send_request_headers.started request=<Request [b'POST']>
+2025-11-18 14:27:54,042 - httpcore.http11 - DEBUG - send_request_headers.complete
+2025-11-18 14:27:54,043 - httpcore.http11 - DEBUG - send_request_body.started request=<Request [b'POST']>
+2025-11-18 14:27:54,043 - httpcore.http11 - DEBUG - send_request_body.complete
+2025-11-18 14:27:54,043 - httpcore.http11 - DEBUG - receive_response_headers.started request=<Request [b'POST']>
+2025-11-18 14:27:55,817 - httpcore.http11 - DEBUG - receive_response_headers.complete return_value=(b'HTTP/1.1', 200, b'OK', [(b'Date', b'Tue, 18 Nov 2025 20:27:55 GMT'), (b'Content-Type', b'application/json'), (b'Transfer-Encoding', b'chunked'), (b'Connection', b'keep-alive'), (b'access-control-expose-headers', b'X-Request-ID'), (b'openai-organization', b'user-xjbsmoxzfyy9km8phttgxrgk'), (b'openai-processing-ms', b'810'), (b'openai-project', b'proj_aukWl9KppZGO5l22h0ITTyR2'), (b'openai-version', b'2020-10-01'), (b'x-envoy-upstream-service-time', b'1048'), (b'x-ratelimit-limit-requests', b'10000'), (b'x-ratelimit-limit-tokens', b'10000'), (b'x-ratelimit-remaining-requests', b'9999'), (b'x-ratelimit-remaining-tokens', b'9991'), (b'x-ratelimit-reset-requests', b'8.64s'), (b'x-ratelimit-reset-tokens', b'54ms'), (b'x-request-id', b'req_dc9e40098fc84f8eb03ca52a24b2582e'), (b'x-openai-proxy-wasm', b'v0.1'), (b'cf-cache-status', b'DYNAMIC'), (b'Set-Cookie', b'__cf_bm=d.FYn_wZxOyyHTBfxMKN2eyQKCQVxlWrAAw_B6Vqybc-1763497675-1.0.1.1-tDzhgES5d0tg5rwuVJva6z9_8F1I3CaTZcmUhOwEvhPQr1pI6XxbOFuJwkM7s_OKfXzwLO8VpLTeS0L9HCRyjSaqc.QqANJFsSgBAISHNrg; path=/; expires=Tue, 18-Nov-25 20:57:55 GMT; domain=.api.openai.com; HttpOnly; Secure; SameSite=None'), (b'Strict-Transport-Security', b'max-age=31536000; includeSubDomains; preload'), (b'X-Content-Type-Options', b'nosniff'), (b'Set-Cookie', b'_cfuvid=pWTxLZK.uQyaxu.h4FEzRSunHqwsSlLdQAN2DEjLi50-1763497675856-0.0.1.1-604800000; path=/; domain=.api.openai.com; HttpOnly; Secure; SameSite=None'), (b'Server', b'cloudflare'), (b'CF-RAY', b'9a0a360f2e501460-AUS'), (b'Content-Encoding', b'gzip'), (b'alt-svc', b'h3=":443"; ma=86400')])
+2025-11-18 14:27:55,818 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-11-18 14:27:55,818 - httpcore.http11 - DEBUG - receive_response_body.started request=<Request [b'POST']>
+2025-11-18 14:27:55,824 - httpcore.http11 - DEBUG - receive_response_body.complete
+2025-11-18 14:27:55,824 - httpcore.http11 - DEBUG - response_closed.started
+2025-11-18 14:27:55,824 - httpcore.http11 - DEBUG - response_closed.complete
+2025-11-18 14:27:55,825 - httpcore.connection - DEBUG - close.started
+2025-11-18 14:27:55,826 - httpcore.connection - DEBUG - close.complete
+2025-11-18 14:27:55,826 - app.api.proxy - INFO - [PROXY] Successfully received response from OpenAI
+INFO:     127.0.0.1:59583 - "POST /v1/proxy/openai/chat/completions HTTP/1.1" 200 OK
+2025-11-18 14:28:02,457 - app.api.proxy - INFO - [PROXY] Received Anthropic request for model: claude-sonnet-4-20250514
+2025-11-18 14:28:02,457 - app.adapters.anthropic_adapter - INFO - [PROXY] Forwarding request to Anthropic API
+2025-11-18 14:28:02,458 - httpx - DEBUG - load_ssl_context verify=True cert=None trust_env=True http2=False
+2025-11-18 14:28:02,458 - httpx - DEBUG - load_verify_locations cafile='/Library/Frameworks/Python.framework/Versions/3.10/lib/python3.10/site-packages/certifi/cacert.pem'
+2025-11-18 14:28:02,461 - httpcore.connection - DEBUG - connect_tcp.started host='api.anthropic.com' port=443 local_address=None timeout=60.0 socket_options=None
+2025-11-18 14:28:02,482 - httpcore.connection - DEBUG - connect_tcp.complete return_value=<httpcore._backends.anyio.AnyIOStream object at 0x105b27d30>
+2025-11-18 14:28:02,482 - httpcore.connection - DEBUG - start_tls.started ssl_context=<ssl.SSLContext object at 0x105b05340> server_hostname='api.anthropic.com' timeout=60.0
+2025-11-18 14:28:02,515 - httpcore.connection - DEBUG - start_tls.complete return_value=<httpcore._backends.anyio.AnyIOStream object at 0x105b27dc0>
+2025-11-18 14:28:02,516 - httpcore.http11 - DEBUG - send_request_headers.started request=<Request [b'POST']>
+2025-11-18 14:28:02,516 - httpcore.http11 - DEBUG - send_request_headers.complete
+2025-11-18 14:28:02,516 - httpcore.http11 - DEBUG - send_request_body.started request=<Request [b'POST']>
+2025-11-18 14:28:02,516 - httpcore.http11 - DEBUG - send_request_body.complete
+2025-11-18 14:28:02,516 - httpcore.http11 - DEBUG - receive_response_headers.started request=<Request [b'POST']>
+2025-11-18 14:28:04,561 - httpcore.http11 - DEBUG - receive_response_headers.complete return_value=(b'HTTP/1.1', 200, b'OK', [(b'Date', b'Tue, 18 Nov 2025 20:28:04 GMT'), (b'Content-Type', b'application/json'), (b'Transfer-Encoding', b'chunked'), (b'Connection', b'keep-alive'), (b'Content-Encoding', b'gzip'), (b'anthropic-ratelimit-input-tokens-limit', b'2000000'), (b'anthropic-ratelimit-input-tokens-remaining', b'2000000'), (b'anthropic-ratelimit-input-tokens-reset', b'2025-11-18T20:28:04Z'), (b'anthropic-ratelimit-output-tokens-limit', b'400000'), (b'anthropic-ratelimit-output-tokens-remaining', b'400000'), (b'anthropic-ratelimit-output-tokens-reset', b'2025-11-18T20:28:04Z'), (b'anthropic-ratelimit-requests-limit', b'4000'), (b'anthropic-ratelimit-requests-remaining', b'3999'), (b'anthropic-ratelimit-requests-reset', b'2025-11-18T20:28:02Z'), (b'retry-after', b'60'), (b'anthropic-ratelimit-tokens-limit', b'2400000'), (b'anthropic-ratelimit-tokens-remaining', b'2400000'), (b'anthropic-ratelimit-tokens-reset', b'2025-11-18T20:28:04Z'), (b'request-id', b'req_011CVFz7KSJ661R1NSGtXBZj'), (b'strict-transport-security', b'max-age=31536000; includeSubDomains; preload'), (b'anthropic-organization-id', b'e4e6679c-f928-4c24-b279-f0c5487bd9c0'), (b'x-envoy-upstream-service-time', b'1969'), (b'cf-cache-status', b'DYNAMIC'), (b'X-Robots-Tag', b'none'), (b'Server', b'cloudflare'), (b'CF-RAY', b'9a0a36441d651461-AUS')])
+2025-11-18 14:28:04,562 - httpx - INFO - HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2025-11-18 14:28:04,563 - httpcore.http11 - DEBUG - receive_response_body.started request=<Request [b'POST']>
+2025-11-18 14:28:04,564 - httpcore.http11 - DEBUG - receive_response_body.complete
+2025-11-18 14:28:04,564 - httpcore.http11 - DEBUG - response_closed.started
+2025-11-18 14:28:04,564 - httpcore.http11 - DEBUG - response_closed.complete
+2025-11-18 14:28:04,565 - httpcore.connection - DEBUG - close.started
+2025-11-18 14:28:04,565 - httpcore.connection - DEBUG - close.complete
+2025-11-18 14:28:04,566 - app.api.proxy - INFO - [PROXY] Successfully received response from Anthropic
+INFO:     127.0.0.1:59588 - "POST /v1/proxy/anthropic/messages HTTP/1.1" 200 OK
+2025-11-18 14:28:22,377 - app.api.proxy - INFO - [PROXY] Received OpenAI request for model: gpt-4
+2025-11-18 14:28:22,377 - app.adapters.openai_adapter - INFO - [PROXY] Forwarding request to OpenAI API
+2025-11-18 14:28:22,377 - httpx - DEBUG - load_ssl_context verify=True cert=None trust_env=True http2=False
+2025-11-18 14:28:22,377 - httpx - DEBUG - load_verify_locations cafile='/Library/Frameworks/Python.framework/Versions/3.10/lib/python3.10/site-packages/certifi/cacert.pem'
+2025-11-18 14:28:22,382 - httpcore.connection - DEBUG - connect_tcp.started host='api.openai.com' port=443 local_address=None timeout=60.0 socket_options=None
+2025-11-18 14:28:22,408 - httpcore.connection - DEBUG - connect_tcp.complete return_value=<httpcore._backends.anyio.AnyIOStream object at 0x105b6d870>
+2025-11-18 14:28:22,408 - httpcore.connection - DEBUG - start_tls.started ssl_context=<ssl.SSLContext object at 0x105b053c0> server_hostname='api.openai.com' timeout=60.0
+2025-11-18 14:28:22,421 - httpcore.connection - DEBUG - start_tls.complete return_value=<httpcore._backends.anyio.AnyIOStream object at 0x1041a78e0>
+2025-11-18 14:28:22,422 - httpcore.http11 - DEBUG - send_request_headers.started request=<Request [b'POST']>
+2025-11-18 14:28:22,422 - httpcore.http11 - DEBUG - send_request_headers.complete
+2025-11-18 14:28:22,422 - httpcore.http11 - DEBUG - send_request_body.started request=<Request [b'POST']>
+2025-11-18 14:28:22,422 - httpcore.http11 - DEBUG - send_request_body.complete
+2025-11-18 14:28:22,422 - httpcore.http11 - DEBUG - receive_response_headers.started request=<Request [b'POST']>
+2025-11-18 14:28:23,457 - httpcore.http11 - DEBUG - receive_response_headers.complete return_value=(b'HTTP/1.1', 200, b'OK', [(b'Date', b'Tue, 18 Nov 2025 20:28:23 GMT'), (b'Content-Type', b'application/json'), (b'Transfer-Encoding', b'chunked'), (b'Connection', b'keep-alive'), (b'access-control-expose-headers', b'X-Request-ID'), (b'openai-organization', b'user-xjbsmoxzfyy9km8phttgxrgk'), (b'openai-processing-ms', b'408'), (b'openai-project', b'proj_aukWl9KppZGO5l22h0ITTyR2'), (b'openai-version', b'2020-10-01'), (b'x-envoy-upstream-service-time', b'574'), (b'x-ratelimit-limit-requests', b'10000'), (b'x-ratelimit-limit-tokens', b'10000'), (b'x-ratelimit-remaining-requests', b'9999'), (b'x-ratelimit-remaining-tokens', b'9991'), (b'x-ratelimit-reset-requests', b'8.64s'), (b'x-ratelimit-reset-tokens', b'54ms'), (b'x-request-id', b'req_95fd23c82b4f4494af5b5038337f2d6d'), (b'x-openai-proxy-wasm', b'v0.1'), (b'cf-cache-status', b'DYNAMIC'), (b'Set-Cookie', b'__cf_bm=FqMAxjbRjJQSlUkDXQWbdJc9XDa0kfBh4MGc7z155wE-1763497703-1.0.1.1-6K2WCEAAEF6ucTXcnMo8scIak7uuuqNYNYnIFfxLzhBYCZyJWqCKg5iBTEUOlUGugtkuJjRtpWJ644ccRZdQlR4el77cwt4BUphIo6ZDwGY; path=/; expires=Tue, 18-Nov-25 20:58:23 GMT; domain=.api.openai.com; HttpOnly; Secure; SameSite=None'), (b'Strict-Transport-Security', b'max-age=31536000; includeSubDomains; preload'), (b'X-Content-Type-Options', b'nosniff'), (b'Set-Cookie', b'_cfuvid=vGSvv_WRaiThCkt9XlQvAfDQaWnXf8iySurOhoMErV8-1763497703477-0.0.1.1-604800000; path=/; domain=.api.openai.com; HttpOnly; Secure; SameSite=None'), (b'Server', b'cloudflare'), (b'CF-RAY', b'9a0a36c07aa01455-AUS'), (b'Content-Encoding', b'gzip'), (b'alt-svc', b'h3=":443"; ma=86400')])
+2025-11-18 14:28:23,458 - httpx - INFO - HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2025-11-18 14:28:23,458 - httpcore.http11 - DEBUG - receive_response_body.started request=<Request [b'POST']>
+2025-11-18 14:28:23,462 - httpcore.http11 - DEBUG - receive_response_body.complete
+2025-11-18 14:28:23,462 - httpcore.http11 - DEBUG - response_closed.started
+2025-11-18 14:28:23,462 - httpcore.http11 - DEBUG - response_closed.complete
+2025-11-18 14:28:23,462 - httpcore.connection - DEBUG - close.started
+2025-11-18 14:28:23,462 - httpcore.connection - DEBUG - close.complete
+2025-11-18 14:28:23,462 - app.api.proxy - INFO - [PROXY] Successfully received response from OpenAI
+INFO:     127.0.0.1:59612 - "POST /v1/proxy/openai/chat/completions HTTP/1.1" 200 OK
+2025-11-18 14:29:01,527 - app.api.proxy - INFO - [PROXY] Received Anthropic request for model: claude-sonnet-4-20250514
+2025-11-18 14:29:01,528 - app.adapters.anthropic_adapter - INFO - [PROXY] Forwarding request to Anthropic API
+2025-11-18 14:29:01,528 - httpx - DEBUG - load_ssl_context verify=True cert=None trust_env=True http2=False
+2025-11-18 14:29:01,528 - httpx - DEBUG - load_verify_locations cafile='/Library/Frameworks/Python.framework/Versions/3.10/lib/python3.10/site-packages/certifi/cacert.pem'
+2025-11-18 14:29:01,533 - httpcore.connection - DEBUG - connect_tcp.started host='api.anthropic.com' port=443 local_address=None timeout=60.0 socket_options=None
+2025-11-18 14:29:01,557 - httpcore.connection - DEBUG - connect_tcp.complete return_value=<httpcore._backends.anyio.AnyIOStream object at 0x105b278b0>
+2025-11-18 14:29:01,557 - httpcore.connection - DEBUG - start_tls.started ssl_context=<ssl.SSLContext object at 0x1040e3ac0> server_hostname='api.anthropic.com' timeout=60.0
+2025-11-18 14:29:01,586 - httpcore.connection - DEBUG - start_tls.complete return_value=<httpcore._backends.anyio.AnyIOStream object at 0x1041a7d30>
+2025-11-18 14:29:01,586 - httpcore.http11 - DEBUG - send_request_headers.started request=<Request [b'POST']>
+2025-11-18 14:29:01,587 - httpcore.http11 - DEBUG - send_request_headers.complete
+2025-11-18 14:29:01,587 - httpcore.http11 - DEBUG - send_request_body.started request=<Request [b'POST']>
+2025-11-18 14:29:01,587 - httpcore.http11 - DEBUG - send_request_body.complete
+2025-11-18 14:29:01,587 - httpcore.http11 - DEBUG - receive_response_headers.started request=<Request [b'POST']>
+2025-11-18 14:29:03,554 - httpcore.http11 - DEBUG - receive_response_headers.complete return_value=(b'HTTP/1.1', 200, b'OK', [(b'Date', b'Tue, 18 Nov 2025 20:29:03 GMT'), (b'Content-Type', b'application/json'), (b'Transfer-Encoding', b'chunked'), (b'Connection', b'keep-alive'), (b'Content-Encoding', b'gzip'), (b'anthropic-ratelimit-input-tokens-limit', b'2000000'), (b'anthropic-ratelimit-input-tokens-remaining', b'2000000'), (b'anthropic-ratelimit-input-tokens-reset', b'2025-11-18T20:29:03Z'), (b'anthropic-ratelimit-output-tokens-limit', b'400000'), (b'anthropic-ratelimit-output-tokens-remaining', b'400000'), (b'anthropic-ratelimit-output-tokens-reset', b'2025-11-18T20:29:03Z'), (b'anthropic-ratelimit-requests-limit', b'4000'), (b'anthropic-ratelimit-requests-remaining', b'3999'), (b'anthropic-ratelimit-requests-reset', b'2025-11-18T20:29:01Z'), (b'retry-after', b'62'), (b'anthropic-ratelimit-tokens-limit', b'2400000'), (b'anthropic-ratelimit-tokens-remaining', b'2400000'), (b'anthropic-ratelimit-tokens-reset', b'2025-11-18T20:29:03Z'), (b'request-id', b'req_011CVFzBfzvHQKUA4tQfPeRL'), (b'strict-transport-security', b'max-age=31536000; includeSubDomains; preload'), (b'anthropic-organization-id', b'e4e6679c-f928-4c24-b279-f0c5487bd9c0'), (b'x-envoy-upstream-service-time', b'1887'), (b'cf-cache-status', b'DYNAMIC'), (b'X-Robots-Tag', b'none'), (b'Server', b'cloudflare'), (b'CF-RAY', b'9a0a37b549ee1461-AUS')])
+2025-11-18 14:29:03,556 - httpx - INFO - HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2025-11-18 14:29:03,556 - httpcore.http11 - DEBUG - receive_response_body.started request=<Request [b'POST']>
+2025-11-18 14:29:03,557 - httpcore.http11 - DEBUG - receive_response_body.complete
+2025-11-18 14:29:03,558 - httpcore.http11 - DEBUG - response_closed.started
+2025-11-18 14:29:03,558 - httpcore.http11 - DEBUG - response_closed.complete
+2025-11-18 14:29:03,559 - httpcore.connection - DEBUG - close.started
+2025-11-18 14:29:03,559 - httpcore.connection - DEBUG - close.complete
+2025-11-18 14:29:03,559 - app.api.proxy - INFO - [PROXY] Successfully received response from Anthropic
+INFO:     127.0.0.1:59622 - "POST /v1/proxy/anthropic/messages HTTP/1.1" 200 OK
