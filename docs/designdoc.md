@@ -168,32 +168,43 @@ Anonymized Output: "Customer {{EMAIL_1}} with card {{CREDIT_CARD_1}} made a $5,0
 
 ---
 
-#### 3.4 Token Mapping Store
-**Purpose**: Store mappings between tokens and original sensitive data  
-**Technology**: Redis (in-memory cache with TTL)  
+#### 3.4 Token Consistency (Conversation-Scoped)
+**Purpose**: Ensure same sensitive value gets same token within a conversation  
+**Technology**: Stateless, in-memory processing (no external dependencies)  
 **Responsibilities**:
-- Store token → original data mappings
-- Retrieve mappings for de-anonymization
-- Auto-expire mappings after 1 hour (security measure)
+- Scan entire conversation history for sensitive data
+- Assign consistent tokens (same value → same token)
+- Maintain token→value mappings for de-anonymization
+- Process independently per request (stateless)
 
-**Data Structure**:
-```json
-{
-  "session_id": "req_xyz789",
-  "ttl": 3600,
-  "mappings": {
-    "{{EMAIL_1}}": "john.doe@chase.com",
-    "{{CREDIT_CARD_1}}": "4532-1234-5678-9010",
-    "{{SSN_1}}": "123-45-6789"
-  },
-  "created_at": "2025-11-17T10:30:00Z"
-}
+**How It Works**:
+When a request arrives with conversation history:
+1. Scan all user messages in chronological order
+2. Build value→token mapping (e.g., "4532-1234-5678-9010" → "{{CREDIT_CARD_1}}")
+3. Reuse existing tokens for repeated values
+4. Anonymize all messages using consistent mappings
+5. De-anonymize response using same mappings
+6. Discard mappings after response sent
+
+**Example**:
+```python
+# Request with conversation history
+messages = [
+  {"role": "user", "content": "My card is 4532-1234-5678-9010"},
+  {"role": "assistant", "content": "Got it"},
+  {"role": "user", "content": "Verify card 4532-1234-5678-9010"}
+]
+
+# System builds: {"{{CREDIT_CARD_1}}": "4532-1234-5678-9010"}
+# Both instances use same token: {{CREDIT_CARD_1}}
 ```
 
-**Why Redis?**
-- Fast in-memory retrieval for de-anonymization
-- Built-in TTL ensures sensitive data isn't stored long-term
-- Simple key-value structure matches our use case
+**Why Stateless?**
+- No infrastructure dependencies (Redis, databases)
+- Horizontally scalable (any server can handle any request)
+- Simpler architecture and deployment
+- User controls conversation history
+- Sufficient for MVP use cases
 
 ---
 
@@ -381,8 +392,8 @@ De-anonymized: "The customer john.doe@chase.com appears to be making a fraudulen
                              │
                              ▼
 ┌─────────────────────────────────────────────────────────────────────┐
-│              STEP 4: TOKEN MAPPING STORE                            │
-│                    (Redis)                                          │
+│              STEP 4: TOKEN MAPPING (In-Memory)                      │
+│                    (Conversation-Scoped)                            │
 │                                                                     │
 │  Actions:                                                           │
 │  1. Store token mappings with session_id as key                     │
@@ -476,7 +487,7 @@ De-anonymized: "The customer john.doe@chase.com appears to be making a fraudulen
 │                                                                     │
 │  Actions:                                                           │
 │  1. Receive LLM response                                            │
-│  2. Fetch token mappings from Redis using session_id               │
+│  2. Use token mappings from request processing (in-memory)         │
 │  3. Find all tokens in response: {{EMAIL_1}}, {{CREDIT_CARD_1}}   │
 │  4. Replace tokens with original values                             │
 │                                                                     │
@@ -593,8 +604,8 @@ POST /v1/patterns
 
 1. **Data Encryption**:
    - All data in transit: TLS 1.3
-   - Redis data encrypted at rest
-   - PostgreSQL data encrypted at rest
+   - No persistent storage of sensitive data (stateless processing)
+   - PostgreSQL data encrypted at rest (for audit logs only)
 
 2. **API Key Security**:
    - User API keys stored as SHA-256 hashes
@@ -602,8 +613,9 @@ POST /v1/patterns
    - Rate limiting: 1000 requests/hour per free tier key
 
 3. **Token Mapping Security**:
-   - Stored in Redis with 1-hour TTL
-   - Never persisted to disk
+   - Processed in-memory per request only
+   - Never persisted to disk or external storage
+   - Discarded immediately after response sent
    - Never logged in audit trails
 
 4. **Audit Logging**:
@@ -673,15 +685,20 @@ CREATE TABLE audit_logs (
 );
 ```
 
-### Token Mappings (Redis)
+### Token Mappings (In-Memory, Per-Request)
 ```
-Key: session:{session_id}
-Value: JSON string
-TTL: 3600 seconds
+Scope: Single request/response cycle
+Storage: In-memory dictionary during request processing
+Lifecycle: Created → Used → Discarded
 
 Example:
-Key: session:req_xyz789
-Value: {"{{EMAIL_1}}": "john.doe@chase.com", "{{CREDIT_CARD_1}}": "4532-1234-5678-9010"}
+{
+  "{{EMAIL_1}}": "john.doe@chase.com",
+  "{{CREDIT_CARD_1}}": "4532-1234-5678-9010"
+}
+
+Note: Mappings are built by scanning conversation history,
+      ensuring consistency within the conversation context.
 ```
 
 ---
@@ -754,9 +771,9 @@ Value: {"{{EMAIL_1}}": "john.doe@chase.com", "{{CREDIT_CARD_1}}": "4532-1234-567
 
 ### Questions to Resolve During Build
 1. Should we support streaming responses (SSE) in MVP? → NO (post-MVP)
-2. How to handle multi-turn conversations with consistent tokenization? → Use conversation_id
-3. Should we cache anonymization patterns for performance? → YES (Redis)
-4. What happens if Redis goes down? → Graceful degradation, return error
+2. How to handle multi-turn conversations with consistent tokenization? → Scan full conversation history
+3. Should we cache anonymization patterns for performance? → Load once at startup (singleton pattern)
+4. What happens if conversation history is very large? → Reasonable limits, optimize scanning if needed
 
 ### Post-MVP Features
 1. Web dashboard for pattern configuration
@@ -941,7 +958,6 @@ fastapi==0.104.1              # Web framework
 uvicorn==0.24.0               # ASGI server
 pydantic==2.5.0               # Data validation
 sqlalchemy==2.0.23            # ORM for PostgreSQL
-redis==5.0.1                  # Redis client
 psycopg2-binary==2.9.9        # PostgreSQL driver
 spacy==3.7.2                  # NLP for entity recognition
 httpx==0.25.2                 # HTTP client for LLM APIs
@@ -955,8 +971,7 @@ prometheus-client==0.19.0     # Metrics
 
 ### System Requirements
 - Python 3.11+
-- PostgreSQL 15+
-- Redis 7+
+- PostgreSQL 15+ (optional, for audit logs)
 - 2GB RAM minimum
 - 10GB disk space
 
@@ -979,12 +994,7 @@ POSTGRES_DB=privacy_proxy
 POSTGRES_USER=proxy_user
 POSTGRES_PASSWORD=secure_password
 
-# Redis
-REDIS_HOST=localhost
-REDIS_PORT=6379
-REDIS_PASSWORD=redis_password
-REDIS_DB=0
-TOKEN_TTL=3600
+# No Redis needed for MVP - stateless processing
 
 # Security
 API_KEY_SALT=random_salt_string
@@ -1096,12 +1106,12 @@ curl -X GET "https://api.yourservice.com/v1/audit-logs?limit=10" \
 
 ### Unit Tests
 - Test each component in isolation
-- Mock external dependencies (Redis, PostgreSQL, LLM APIs)
+- Mock external dependencies (PostgreSQL, LLM APIs)
 - Focus on core logic: anonymization, de-anonymization, token generation
 
 ### Integration Tests
 - Test full request flow end-to-end
-- Use test databases (PostgreSQL + Redis)
+- Use test databases (PostgreSQL for audit logs if needed)
 - Verify data flows correctly between components
 
 ### Test Cases to Cover
@@ -1116,9 +1126,9 @@ curl -X GET "https://api.yourservice.com/v1/audit-logs?limit=10" \
 
 **Token Management:**
 - ✅ Generates unique tokens per entity
-- ✅ Stores mappings in Redis with TTL
-- ✅ Retrieves mappings correctly
-- ✅ Handles expired sessions gracefully
+- ✅ Maintains consistent tokens within conversations
+- ✅ Scans conversation history for token reuse
+- ✅ Processes requests independently (stateless)
 
 **De-anonymization:**
 - ✅ Replaces single token
@@ -1149,7 +1159,7 @@ curl -X GET "https://api.yourservice.com/v1/audit-logs?limit=10" \
 - [ ] Security audit complete
 - [ ] Environment variables configured
 - [ ] Database migrations tested
-- [ ] Redis persistence configured
+- [ ] Stateless processing verified
 - [ ] Monitoring/alerting set up
 - [ ] Documentation complete
 
@@ -1157,7 +1167,7 @@ curl -X GET "https://api.yourservice.com/v1/audit-logs?limit=10" \
 - [ ] Deploy to cloud platform (Railway/Render/Fly.io)
 - [ ] Configure SSL/TLS certificates
 - [ ] Set up database backups (daily)
-- [ ] Configure Redis persistence (AOF + RDB)
+- [ ] Verify horizontal scalability (stateless design)
 - [ ] Set up log aggregation (CloudWatch/Datadog)
 - [ ] Configure error tracking (Sentry)
 - [ ] Set up uptime monitoring (UptimeRobot)
@@ -1188,16 +1198,17 @@ curl -X GET "https://api.yourservice.com/v1/audit-logs?limit=10" \
 - **Impact**: Poor user experience, adoption suffers
 - **Mitigation**:
   - Optimize regex matching (compile patterns once)
-  - Use Redis caching for pattern retrieval
+  - Load patterns at startup (singleton)
   - Profile code to find bottlenecks
   - Consider async processing where possible
 
-**Risk 3: Redis Failure**
-- **Impact**: Cannot de-anonymize responses
+**Risk 3: Large Conversation History**
+- **Impact**: Slower processing for very long conversations
 - **Mitigation**:
-  - Redis clustering for high availability
-  - Fallback: return error with clear message
-  - Implement retry logic with exponential backoff
+  - Set reasonable conversation length limits
+  - Optimize scanning algorithm
+  - Cache pattern compilation
+  - Consider truncating very old messages
 
 **Risk 4: Token Collision**
 - **Impact**: Wrong data mapped to wrong token
@@ -1260,7 +1271,7 @@ curl -X GET "https://api.yourservice.com/v1/audit-logs?limit=10" \
 
 **Proxy**: Service that forwards requests to another service (in this case, LLM APIs)
 
-**TTL**: Time To Live - how long data persists in Redis before auto-deletion
+**Stateless**: System doesn't maintain state between requests; each request is processed independently
 
 ---
 

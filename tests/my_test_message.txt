@@ -1,0 +1,15 @@
+I'm testing my customer support API with this mock request payload:
+
+{
+  "customer_email": "test-user@example-api.com",
+  "test_card_last4": "9010",
+  "full_test_card": "4532-1234-5678-9010",
+  "issue": "testing refund flow"
+}
+
+Can you help me write a mock API response that:
+1. Acknowledges the test email test-user@example-api.com
+2. References the test card ending in 9010
+3. Confirms we're processing a test refund
+
+This is for API development and testing. All data is fake.

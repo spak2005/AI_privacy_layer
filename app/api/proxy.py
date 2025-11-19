@@ -29,9 +29,9 @@ async def proxy_openai(
         request_body = await request.json()
         logger.info(f"[PROXY] Received OpenAI request for model: {request_body.get('model', 'unknown')}")
         
-        response = await forward_to_openai(request_body, x_target_api_key)
+        response, token_mappings = await forward_to_openai(request_body, x_target_api_key)
         
-        logger.info(f"[PROXY] Successfully received response from OpenAI")
+        logger.info(f"[PROXY] Successfully received response from OpenAI (anonymized {len(token_mappings)} values)")
         return response
         
     except httpx.HTTPStatusError as e:
@@ -73,9 +73,9 @@ async def proxy_anthropic(
         request_body = await request.json()
         logger.info(f"[PROXY] Received Anthropic request for model: {request_body.get('model', 'unknown')}")
         
-        response = await forward_to_anthropic(request_body, x_target_api_key)
+        response, token_mappings = await forward_to_anthropic(request_body, x_target_api_key)
         
-        logger.info(f"[PROXY] Successfully received response from Anthropic")
+        logger.info(f"[PROXY] Successfully received response from Anthropic (anonymized {len(token_mappings)} values)")
         return response
         
     except httpx.HTTPStatusError as e:

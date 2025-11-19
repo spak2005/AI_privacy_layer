@@ -122,62 +122,86 @@ A simple FastAPI service that accepts requests, forwards them to OpenAI or Claud
 
 ---
 
-### **Phase 3: Token Mapping + De-anonymization** (Week 3-4)
-**Objective:** Store token mappings and restore original data in LLM responses
+### **Phase 3: Conversation-Scoped Token Consistency** (Week 3-4)
+**Objective:** Ensure consistent token assignment across multi-turn conversations
 
 **What You're Building:**
-1. Redis connection for storing token mappings
-2. Token mapping storage (session-scoped with TTL)
-3. De-anonymization engine (token replacement in responses)
+1. Conversation history scanning for sensitive data
+2. Consistent token assignment (same value → same token)
+3. Stateless processing (no external dependencies)
 
 **Success Criteria:**
-- ✅ Token mappings stored in Redis with 1-hour TTL
-- ✅ Session ID generated for each request
-- ✅ Mappings retrieved during de-anonymization
-- ✅ Tokens in LLM response replaced with original values
+- ✅ Same sensitive value gets same token within a conversation
+- ✅ Multi-turn conversations work correctly
+- ✅ Token mappings maintained in-memory during request
+- ✅ De-anonymization uses same mappings
 - ✅ User receives response with real data restored
 
 **Technical Requirements:**
 
-**3.1 Redis Setup**
-- Local Redis instance running
-- Redis client in Python (`redis` library)
-- Connection configuration from environment variables
+**3.1 Conversation Scanning**
+When a request contains multiple messages (conversation history):
+1. Scan all user messages in order
+2. Build a value→token mapping dictionary
+3. Reuse tokens for repeated values
+4. Process stateless (no persistence between requests)
 
-**3.2 Token Mapping Storage**
+**3.2 Token Consistency Implementation**
 ```python
-# After anonymization, store mappings:
-session_id = "req_xyz789"
-mappings = {
-    "{{EMAIL_1}}": "john.doe@chase.com",
-    "{{CREDIT_CARD_1}}": "4532-1234-5678-9010"
-}
-
-# Store in Redis with key pattern: "session:{session_id}"
-redis.setex(f"session:{session_id}", 3600, json.dumps(mappings))
+# Example: Scan conversation for consistent tokenization
+def anonymize_conversation(messages):
+    seen_values = {}  # Track: value → token
+    token_counters = {}
+    
+    for message in messages:
+        if message['role'] == 'user':
+            # Detect sensitive data
+            for value in detect_patterns(message['content']):
+                if value in seen_values:
+                    # Reuse existing token
+                    token = seen_values[value]
+                else:
+                    # Create new token
+                    token = generate_token(type, counters)
+                    seen_values[value] = token
+                
+                # Replace in text
+                message['content'] = message['content'].replace(value, token)
+    
+    return messages, seen_values
 ```
 
 **3.3 De-anonymization Flow**
 1. LLM returns response with tokens
-2. Retrieve mappings from Redis using session_id
+2. Use same token mappings from request processing (in-memory)
 3. Find all tokens in response text (regex: `{{[A-Z_]+_\d+}}`)
 4. Replace each token with original value from mappings
 5. Return de-anonymized response to user
+6. Discard mappings (stateless)
 
-**3.4 Session ID Generation**
-- Generate unique ID per request: `req_{timestamp}_{random}`
-- Include in Redis key: `session:req_1234567890_abc123`
-- Use same session_id for storing and retrieving mappings
+**3.4 Multi-Turn Example**
+```
+Request 1: "My card is 4532-1234-5678-9010"
+→ Creates: {{CREDIT_CARD_1}}
+
+Request 2 (with history):
+  Message 1: "My card is 4532-1234-5678-9010"  ← Reuse {{CREDIT_CARD_1}}
+  Message 2: "Got your card {{CREDIT_CARD_1}}"
+  Message 3: "Verify card 4532-1234-5678-9010" ← Reuse {{CREDIT_CARD_1}}
+  
+All instances use same token!
+```
 
 **Deliverables:**
-- [ ] Redis connection established
-- [ ] Token mapping storage function
-- [ ] Session ID generator
-- [ ] Token mapping retrieval function
-- [ ] De-anonymization engine (finds and replaces tokens)
-- [ ] Integration with full request flow
-- [ ] Test: End-to-end request returns de-anonymized response
-- [ ] Test: Verify Redis TTL expires mappings after 1 hour
+- [ ] Conversation scanning function
+- [ ] Token reuse logic (value→token mapping)
+- [ ] Update anonymization to use conversation-scoped approach
+- [ ] De-anonymization using in-memory mappings
+- [ ] Integration with OpenAI adapter
+- [ ] Integration with Anthropic adapter
+- [ ] Test: Multi-turn conversation with same value
+- [ ] Test: Multiple sensitive values in conversation
+- [ ] Test: Verify token consistency across messages
 
 ---
 
@@ -206,10 +230,10 @@ redis.setex(f"session:{session_id}", 3600, json.dumps(mappings))
 │ • Detect: "4532-1234-5678-9010" matches credit_card pattern│
 │ • Generate token: {{CREDIT_CARD_1}}                        │
 │ • Replace in text: "Check card {{CREDIT_CARD_1}}"         │
-│ • Store mapping in Redis:                                  │
-│   Key: session:req_1234567890_abc                          │
-│   Value: {"{{CREDIT_CARD_1}}": "4532-1234-5678-9010"}     │
-│   TTL: 3600 seconds                                        │
+│ • Build in-memory mapping:                                 │
+│   {"{{CREDIT_CARD_1}}": "4532-1234-5678-9010"}            │
+│ • Keep mappings for de-anonymization                       │
+│ • No external storage (stateless)                          │
 └─────────────────────────────────────────────────────────────┘
                             ↓
 ┌─────────────────────────────────────────────────────────────┐
@@ -243,7 +267,7 @@ redis.setex(f"session:{session_id}", 3600, json.dumps(mappings))
 ┌─────────────────────────────────────────────────────────────┐
 │ 5. YOUR SERVICE: DE-ANONYMIZATION                           │
 │                                                             │
-│ • Retrieve mapping from Redis: session:req_1234567890_abc  │
+│ • Use in-memory mappings from request processing           │
 │ • Find token: {{CREDIT_CARD_1}}                            │
 │ • Replace with: "4532-1234-5678-9010"                      │
 │ • Return modified response to user                         │
@@ -291,24 +315,24 @@ redis.setex(f"session:{session_id}", 3600, json.dumps(mappings))
 - [ ] Test with curl: verify LLM receives anonymized data
 - [ ] Add logging to see what's being detected
 
-### Week 3: Token Mapping + De-anonymization
-- [ ] Install Redis locally
-- [ ] Install `redis` Python library
-- [ ] Create `db/redis.py` for Redis connection
-- [ ] Create session ID generator function
-- [ ] Implement token mapping storage in Redis
-- [ ] Test Redis storage (manual verification)
-- [ ] Create `core/deanonymization.py` for token replacement
-- [ ] Integrate de-anonymization into response flow
-- [ ] Test end-to-end: send request, verify response has original data
-- [ ] Test Redis TTL: verify mappings expire after 1 hour
+### Week 3: Conversation-Scoped Token Consistency
+- [ ] Update tokenizer with `anonymize_conversation()` method
+- [ ] Implement value→token mapping dictionary
+- [ ] Add token reuse logic for repeated values
+- [ ] Update OpenAI adapter to use conversation-scoped anonymization
+- [ ] Update Anthropic adapter to use conversation-scoped anonymization  
+- [ ] Test single message (should still work)
+- [ ] Test multi-turn conversation with same value
+- [ ] Test multi-turn conversation with multiple values
+- [ ] Verify logs show "Reusing token" for repeated values
+- [ ] Test de-anonymization works correctly
 
 ### Week 4: Testing & Polish
 - [ ] Write unit tests for anonymization
 - [ ] Write unit tests for de-anonymization
 - [ ] Write integration test for full flow
 - [ ] Test edge cases (no PII, multiple entities, etc.)
-- [ ] Test error scenarios (Redis down, LLM error, etc.)
+- [ ] Test error scenarios (LLM error, malformed data, etc.)
 - [ ] Clean up code and add comments
 - [ ] Update README with setup instructions
 - [ ] Create sample test script for users
@@ -371,12 +395,11 @@ curl -X POST http://localhost:8000/v1/proxy/openai/chat/completions \
 # - Response has all original values restored
 ```
 
-**Test 4: Redis TTL**
+**Test 4: Conversation Token Consistency**
 ```bash
-# Make a request, note the session_id from logs
-# Wait 61 minutes
-# Check Redis: redis-cli GET session:req_xxx
-# Expected: Key should not exist (expired)
+# Make a request with conversation history containing repeated values
+# Expected: Same value always gets same token
+# Check logs for "Reusing token" messages
 ```
 
 ### Automated Testing (Week 4)
@@ -419,10 +442,10 @@ By the end of Sprint 1, you should be able to:
 - ✅ Proxy requests to OpenAI and Claude
 - ✅ Detect 3+ types of sensitive data (email, credit card, SSN)
 - ✅ Anonymize data before sending to LLM
-- ✅ Store token mappings in Redis
+- ✅ Maintain token consistency across conversations
 - ✅ De-anonymize LLM responses
 - ✅ Handle multiple entities in a single request
-- ✅ Token mappings expire after 1 hour
+- ✅ Stateless processing (no external dependencies)
 
 **Technical Requirements:**
 - ✅ Clean, modular code structure
@@ -459,8 +482,8 @@ privacy-llm-proxy/
 │   │   ├── openai_adapter.py     # OpenAI API client
 │   │   └── anthropic_adapter.py  # Anthropic API client
 │   │
-│   └── db/
-│       └── redis.py              # Redis connection
+│   └── db/                        # (Optional for audit logs)
+│       └── postgres.py           # PostgreSQL connection
 │
 ├── tests/
 │   ├── test_anonymization.py
@@ -482,7 +505,6 @@ privacy-llm-proxy/
 fastapi==0.104.1
 uvicorn==0.24.0
 httpx==0.25.2
-redis==5.0.1
 python-dotenv==1.0.0
 pydantic==2.5.0
 pytest==7.4.3          # For testing
@@ -499,9 +521,7 @@ PORT=8000
 ENVIRONMENT=development
 LOG_LEVEL=DEBUG
 
-# Redis
-REDIS_HOST=localhost
-REDIS_PORT=6379
+# No Redis needed for MVP - stateless processing
 REDIS_PASSWORD=
 REDIS_DB=0
 TOKEN_TTL=3600
@@ -517,7 +537,7 @@ TOKEN_TTL=3600
 4. **Start with one LLM**: Get OpenAI working perfectly before adding Claude
 5. **Don't worry about performance yet**: Focus on correctness first
 6. **Keep patterns simple**: Start with 3-5 patterns, add more later
-7. **Handle errors gracefully**: LLM APIs can fail, Redis can be down
+7. **Handle errors gracefully**: LLM APIs can fail, handle malformed data
 
 ---
 
@@ -527,9 +547,9 @@ At the end of Sprint 1, ask yourself:
 
 1. Can I make a request with sensitive data and get a de-anonymized response?
 2. Does the LLM actually receive anonymized data (verify in logs)?
-3. Are token mappings stored in Redis with correct TTL?
+3. Do repeated values get consistent tokens within conversations?
 4. Can I add a new pattern to patterns.json and have it work immediately?
-5. Does the system handle errors gracefully (LLM down, Redis down)?
+5. Does the system handle errors gracefully (LLM down, malformed requests)?
 6. Are my tests passing?
 7. Could someone else set this up using my README?
 
