@@ -15,18 +15,34 @@
       "examples": ["john.doe@example.com", "user+tag@company.co.uk"]
     },
     {
-      "name": "ssn",
+      "name": "ssn_formatted",
       "type": "SSN",
-      "regex": "\\b\\d{3}-\\d{2}-\\d{4}\\b",
-      "description": "Matches US Social Security Numbers (XXX-XX-XXXX)",
-      "examples": ["123-45-6789", "987-65-4321"]
+      "regex": "\\b\\d{3}[-\\s]\\d{2}[-\\s]\\d{4}\\b",
+      "description": "Matches formatted US Social Security Numbers (XXX-XX-XXXX or XXX XX XXXX)",
+      "examples": ["123-45-6789", "123 45 6789"]
     },
     {
-      "name": "phone",
+      "name": "ssn_clustered",
+      "type": "SSN",
+      "regex": "\\b\\d{9}\\b",
+      "description": "Matches unformatted US Social Security Numbers (9 consecutive digits)",
+      "examples": ["123456789"],
+      "note": "May have false positives - 9 digit numbers that aren't SSNs"
+    },
+    {
+      "name": "phone_formatted",
       "type": "PHONE",
-      "regex": "\\b(\\+\\d{1,3}[\\s.-]?)?\\(?\\d{3}\\)?[\\s.-]?\\d{3}[\\s.-]?\\d{4}\\b",
-      "description": "Matches US phone numbers",
-      "examples": ["(555) 123-4567", "555-123-4567", "+1-555-123-4567"]
+      "regex": "\\b(\\+?1[-\\s.]?)?\\(?\\d{3}\\)?[-\\s.]?\\d{3}[-\\s.]?\\d{4}\\b",
+      "description": "Matches formatted US phone numbers with various separators",
+      "examples": ["(555) 123-4567", "555-123-4567", "+1-555-123-4567", "555.123.4567", "1 555 123 4567"]
+    },
+    {
+      "name": "phone_clustered",
+      "type": "PHONE",
+      "regex": "\\b1?\\d{10}\\b",
+      "description": "Matches unformatted US phone numbers (10 or 11 consecutive digits)",
+      "examples": ["5551234567", "15551234567"],
+      "note": "May have false positives - 10-11 digit numbers that aren't phones"
     },
     {
       "name": "ip_address",
