@@ -1,216 +1,229 @@
+<div align="center">
+
 # AI Privacy Layer
 
-A stateless reverse proxy that intercepts LLM API requests, applies parallel regex and spaCy NER-based PII detection to tokenize sensitive data before forwarding to OpenAI/Anthropic, then de-anonymizes responses using ephemeral in-memory token mappings scoped to the conversation context.
+**A stateless reverse proxy that de-identifies LLM traffic in flight.**<br/>
+Regex and spaCy NER run in parallel to tokenize PII before a request reaches OpenAI or Anthropic, and the response is re-identified from an in-memory, conversation-scoped mapping before it reaches your app.
 
-## How It Works
+![Python](https://img.shields.io/badge/Python-3.11+-3776AB?logo=python&logoColor=white) ![FastAPI](https://img.shields.io/badge/FastAPI-0.104-009688?logo=fastapi&logoColor=white) ![spaCy](https://img.shields.io/badge/spaCy-en__core__web__sm-09a3d5) ![httpx](https://img.shields.io/badge/httpx-async-4b5563) ![OpenAI](https://img.shields.io/badge/OpenAI-supported-412991) ![Anthropic](https://img.shields.io/badge/Anthropic-supported-d97757) ![License](https://img.shields.io/badge/license-MIT-yellow)
+
+<img src="docs/media/before-after.svg" width="100%" alt="Before and after: the app sends a message with a name, company, city, email, phone and card number; the model provider receives tokens like {{PERSON_1}} and {{EMAIL_1}}; the app gets the reply back with the real values restored"/>
+
+</div>
+
+## Overview
+
+Prompts sent to a hosted LLM leave your trust boundary. This proxy sits on that boundary. It speaks the providers' own wire formats, so adopting it is a base-URL change, and it holds no state beyond the lifetime of a single request: no database, no cache, no Redis.
+
+| | |
+|---|---|
+| **Detection** | Compiled regex (structured PII) ∥ spaCy NER (free-text entities), merged by span |
+| **Transform** | Typed, deterministic placeholders: `{{EMAIL_1}}`, `{{PERSON_2}}` |
+| **Scope** | One mapping per conversation, rebuilt from the message history on every request |
+| **Providers** | OpenAI Chat Completions, Anthropic Messages |
+| **Overhead** | ~5.9 ms median per request (M3 Pro, see [Performance](#performance)) |
+
+## Architecture
+
+<img src="docs/media/flow.svg" width="100%" alt="Request flow: your app sends real data; the proxy detects and tokenizes it; the LLM provider sees only tokens; the proxy restores the real values in the reply"/>
 
 ```
-Client Request                    Proxy                           LLM Provider
-     |                              |                                   |
-     |  POST /v1/proxy/openai/...  |                                   |
-     |---------------------------->|                                   |
-     |                              |                                   |
-     |                   +----------+----------+                        |
-     |                   |  Parallel Detection |                        |
-     |                   |  Regex | NER(spaCy) |                        |
-     |                   +----------+----------+                        |
-     |                              |                                   |
-     |                   Tokenize: "John Smith" -> {{PERSON_1}}         |
-     |                             "4532-1234..." -> {{CREDIT_CARD_1}}  |
-     |                              |                                   |
-     |                              |  Anonymized request               |
-     |                              |---------------------------------->|
-     |                              |                                   |
-     |                              |<----------------------------------|
-     |                              |  Response (may contain tokens)    |
-     |                              |                                   |
-     |                   De-anonymize using token mappings              |
-     |                              |                                   |
-     |<-----------------------------|                                   |
-     |  Response with original data |                                   |
+app/
+├── main.py                      FastAPI app, logging, health
+├── api/proxy.py                 routes, X-Target-API-Key handling, upstream error mapping
+├── adapters/
+│   ├── openai_adapter.py        anonymize messages[] → POST → restore choices[].message.content
+│   └── anthropic_adapter.py     anonymize messages[] → POST → restore content[] text blocks
+└── anonymization/
+    ├── tokenizer.py             parallel detection, span merge, tokenize, restore
+    ├── ner_detector.py          lazy-loaded spaCy singleton, label mapping
+    └── pattern_loader.py        compiles patterns.json at startup
 ```
 
-## Detection Methods
+Each provider has its own adapter because the request and response shapes differ: OpenAI returns text under `choices[].message.content`, Anthropic as typed blocks under `content[]`, where only `type == "text"` blocks are restored. The anonymization core is provider-agnostic.
 
-| Method | Implementation | Detects | Execution |
-|--------|----------------|---------|-----------|
-| Regex | Compiled patterns from `patterns.json` | Credit cards, emails, SSN, phone, IP | Parallel |
-| NER | spaCy `en_core_web_sm` | Person names, organizations, locations | Parallel |
+## How the anonymizer works
 
-Both methods run concurrently via `ThreadPoolExecutor`. Results are merged with regex taking priority on overlapping spans.
+### 1. Parallel detection
 
-## Supported Entity Types
+Two detectors run concurrently on a `ThreadPoolExecutor(max_workers=2)`. Each returns `(value, type, start, end)` spans over the same string.
 
-| Type | Token Format | Detection Method |
-|------|--------------|------------------|
-| `CREDIT_CARD` | `{{CREDIT_CARD_N}}` | Regex |
-| `EMAIL` | `{{EMAIL_N}}` | Regex |
-| `SSN` | `{{SSN_N}}` | Regex |
-| `PHONE` | `{{PHONE_N}}` | Regex |
-| `IP_ADDRESS` | `{{IP_ADDRESS_N}}` | Regex |
-| `PERSON` | `{{PERSON_N}}` | NER |
-| `ORG` | `{{ORG_N}}` | NER |
-| `LOCATION` | `{{LOCATION_N}}` | NER |
+| Detector | Finds | How |
+|---|---|---|
+| Regex | `CREDIT_CARD`, `EMAIL`, `SSN`, `PHONE`, `IP_ADDRESS` | Patterns from [`patterns.json`](patterns.json), with formatted and unformatted variants (`123-45-6789` and `123456789`) |
+| spaCy NER | `PERSON`, `ORG`, `LOCATION` | `en_core_web_sm`; the `GPE` and `LOC` labels both map to `LOCATION` |
 
-## Installation
+spaCy is loaded lazily as a process-wide singleton, so the ~1–2 s model load is paid once. If spaCy or the model is missing, NER disables itself and the proxy keeps running on regex alone.
+
+### 2. Span merge
+
+The detectors can claim the same characters: NER may tag part of an email as an `ORG`. Overlaps are resolved in favour of precision. Every regex span is kept, and an NER span is added only if it intersects none of them:
+
+```python
+overlaps = not (ner_end <= regex_start or ner_start >= regex_end)
+```
+
+### 3. Right-to-left substitution
+
+Swapping a value for a token changes the string's length and would invalidate every offset after it. Spans are sorted by start offset **descending** and substituted right to left, so each replacement only shifts text that has already been processed. No offset bookkeeping is needed.
+
+### 4. Conversation-scoped tokens
+
+Chat APIs are stateless: clients resend the whole history on every call. The proxy uses that instead of storing sessions. On each request it walks `messages[]` in order, carrying a `value → token` map:
+
+```
+turn 1  user: "Card 4532-1234-5678-9010"    → {{CREDIT_CARD_1}}
+turn 3  user: "Refund 4532-1234-5678-9010"  → {{CREDIT_CARD_1}}   reused, not _2
+```
+
+The same value always gets the same token within a conversation, so the model can reason about identity ("the card from earlier") without seeing the value. Counters are per type and reset per request, which makes token assignment deterministic for a given history.
+
+### 5. Re-identification
+
+The response is rewritten with the inverse `token → value` map, and the mapping goes out of scope with the request. Provider keys arrive in `X-Target-API-Key`, are forwarded as `Authorization: Bearer` (OpenAI) or `x-api-key` (Anthropic), and are never stored.
+
+## Getting started
+
+### Prerequisites
+
+- Python 3.11+
+- An OpenAI or Anthropic API key
+
+### Install
 
 ```bash
-# Install dependencies
+git clone https://github.com/spak2005/AI_privacy_layer.git && cd AI_privacy_layer
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-
-# Download spaCy model for NER
 python -m spacy download en_core_web_sm
 ```
 
-Requirements:
-- Python 3.11+
-- No external services (Redis, databases)
+### Configure
 
-## Configuration
-
-Create `.env` file:
+Create `.env` (every value is optional):
 
 ```bash
 PORT=8000
 ENVIRONMENT=development
-LOG_LEVEL=DEBUG
-OPENAI_API_KEY=sk-...      # Optional, for testing
-ANTHROPIC_API_KEY=sk-ant-... # Optional, for testing
+LOG_LEVEL=INFO                 # DEBUG prints pre- and post-anonymization text; development only
+OPENAI_API_KEY=sk-...          # read by the test scripts, not the proxy
+ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-## Usage
-
-Start the server:
+### Run
 
 ```bash
-uvicorn app.main:app --port 8000
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+curl http://127.0.0.1:8000/health          # {"status":"healthy"}
 ```
 
-### API Endpoints
+### Send a request
 
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/v1/proxy/openai/chat/completions` | POST | OpenAI proxy with anonymization |
-| `/v1/proxy/anthropic/messages` | POST | Anthropic proxy with anonymization |
-| `/health` | GET | Health check |
+<details open>
+<summary><b>OpenAI</b></summary>
 
-### Request Format
+<br/>
 
 ```bash
-curl -X POST http://localhost:8000/v1/proxy/openai/chat/completions \
-  -H "X-Target-API-Key: YOUR_OPENAI_KEY" \
+curl http://127.0.0.1:8000/v1/proxy/openai/chat/completions \
+  -H "X-Target-API-Key: $OPENAI_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "model": "gpt-4",
-    "messages": [
-      {"role": "user", "content": "Contact John Smith at john@example.com"}
-    ]
-  }'
+        "model": "gpt-4o",
+        "messages": [{"role": "user", "content": "Draft a reply to Sarah Chen at sarah.chen@acme.com"}]
+      }'
 ```
 
-The `X-Target-API-Key` header contains the user's LLM provider API key (passed through, never stored).
-
-## Token Consistency
-
-Same sensitive value receives the same token within a conversation. The proxy scans the entire message array and maintains a `value -> token` mapping:
+With the official SDK, point `base_url` at the proxy and pass your key as a header:
 
 ```python
-# Input messages
-[
-  {"role": "user", "content": "Card: 4532-1234-5678-9010"},
-  {"role": "assistant", "content": "Saved"},
-  {"role": "user", "content": "Verify 4532-1234-5678-9010"}
-]
+import os
+from openai import OpenAI
 
-# Both instances map to {{CREDIT_CARD_1}}
+client = OpenAI(
+    base_url="http://127.0.0.1:8000/v1/proxy/openai",
+    api_key="unused",
+    default_headers={"X-Target-API-Key": os.environ["OPENAI_API_KEY"]},
+)
 ```
 
-This works statelessly because clients send full conversation history with each request.
+</details>
 
-## Architecture
+<details>
+<summary><b>Anthropic</b></summary>
 
+<br/>
+
+```bash
+curl http://127.0.0.1:8000/v1/proxy/anthropic/messages \
+  -H "X-Target-API-Key: $ANTHROPIC_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+        "model": "claude-sonnet-4-20250514",
+        "max_tokens": 512,
+        "messages": [{"role": "user", "content": "Summarise the ticket from Sarah Chen, card 4532-1234-5678-9010"}]
+      }'
 ```
-app/
-├── main.py                 # FastAPI application entry
-├── config.py               # Environment configuration
-├── api/
-│   └── proxy.py            # Proxy endpoints
-├── adapters/
-│   ├── openai_adapter.py   # OpenAI API integration
-│   └── anthropic_adapter.py # Anthropic API integration
-└── anonymization/
-    ├── pattern_loader.py   # Loads regex patterns from JSON
-    ├── ner_detector.py     # spaCy NER wrapper
-    └── tokenizer.py        # Parallel detection + tokenization
-```
 
-## Pattern Configuration
+</details>
 
-Edit `patterns.json` to add regex patterns:
+### Endpoints
+
+| Endpoint | Method | Upstream |
+|---|---|---|
+| `/v1/proxy/openai/chat/completions` | POST | `api.openai.com/v1/chat/completions` |
+| `/v1/proxy/anthropic/messages` | POST | `api.anthropic.com/v1/messages` |
+| `/health` | GET | none |
+
+Upstream HTTP errors keep their original status code; connection failures return `503`.
+
+## Extending detection
+
+Add a pattern to `patterns.json` and restart. The `type` becomes the token prefix; no code change is needed.
 
 ```json
 {
-  "patterns": [
-    {
-      "name": "credit_card",
-      "type": "CREDIT_CARD",
-      "regex": "\\b\\d{4}[-\\s]?\\d{4}[-\\s]?\\d{4}[-\\s]?\\d{4}\\b"
-    }
-  ]
+  "name": "iban",
+  "type": "IBAN",
+  "regex": "\\b[A-Z]{2}\\d{2}[A-Z0-9]{11,30}\\b",
+  "description": "International bank account numbers"
 }
 ```
 
-Patterns are loaded at startup. Restart required for changes.
-
-## NER Configuration
-
-Edit `app/anonymization/ner_detector.py` to modify entity type mappings:
-
-```python
-ENTITY_TYPE_MAP = {
-    "PERSON": "PERSON",
-    "ORG": "ORG",
-    "GPE": "LOCATION",
-    "LOC": "LOCATION",
-}
-```
-
-## Security Model
-
-- Token mappings exist only in memory during request lifecycle
-- Mappings are discarded immediately after response is sent
-- Sensitive values are never persisted to disk or logged
-- LLM providers receive only tokens, never original values
+To tokenize more NER labels (for example `NORP` or `FAC`), add them to `ENTITY_TYPE_MAP` in [`app/anonymization/ner_detector.py`](app/anonymization/ner_detector.py).
 
 ## Performance
 
-| Metric | Value |
-|--------|-------|
-| Regex detection | ~0.5ms |
-| NER detection | ~2-5ms |
-| Total overhead | ~3-8ms (parallel execution) |
-| Memory (spaCy model) | ~50MB |
-| Cold start (model load) | ~1-2s (once at startup) |
+200 iterations on a one-paragraph message containing six sensitive values, Apple M3 Pro, after warm-up:
 
-Typical LLM API calls take 1-5 seconds; proxy overhead is <1% of total latency.
+| Stage | Median | p95 |
+|---|---|---|
+| Regex detection | 0.02 ms | 0.03 ms |
+| spaCy NER | 5.67 ms | 6.18 ms |
+| Full `anonymize()`: parallel detect, merge, substitute | 5.85 ms | 6.32 ms |
 
-## Limitations
-
-- Regex patterns may produce false positives on clustered numbers
-- NER accuracy depends on spaCy model quality
-- No streaming response support (SSE)
-- No rate limiting
-- No persistent audit logging
+NER dominates. Because the detectors run concurrently, total time tracks NER rather than the sum of the two. Against an LLM round trip of one to several seconds, the proxy adds well under 1% of latency. The spaCy model uses ~50 MB of memory.
 
 ## Testing
 
+The scripts in [`tests/`](tests/) run against a live proxy on port 8000 and read keys from `.env`.
+
 ```bash
-./tests/test_openai.sh
-./tests/test_anthropic.sh
-./tests/test_ner.sh
-./tests/test_conversation_consistency.sh
+./tests/test_proxy.sh                      # routing and validation, no keys needed
+./tests/test_openai.sh                     # end to end through OpenAI
+./tests/test_anthropic.sh                  # end to end through Anthropic
+./tests/test_ner.sh                        # names, organisations, locations
+./tests/test_conversation_consistency.sh   # same value → same token across turns
 ```
+
+## Limitations and roadmap
+
+- **Streaming.** SSE is not supported yet. A token can be split across chunks, so restoring needs a small look-ahead buffer.
+- **Assistant turns.** Only `user` messages are scanned; a value the model echoes back in plain text is re-sent as-is on later turns.
+- **Recall.** NER is bounded by `en_core_web_sm`; `en_core_web_trf` trades latency for recall.
+- **Precision.** The unformatted 9- and 10-digit patterns can match order numbers.
+- **Operations.** No rate limiting, proxy-side auth or audit log yet.
 
 ## License
 
-MIT
+[MIT](LICENSE)
