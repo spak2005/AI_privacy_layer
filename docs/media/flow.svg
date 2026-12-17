@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 250" width="1200" height="250">
+  <title>Request flow: your app, detect, tokenize, the LLM provider, restore, and back to your app</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#111522"/><stop offset="1" stop-color="#0b0e17"/></linearGradient>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3a4766"/></marker>
+    <style>
+      .lab{font:600 11.5px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em}
+      .h{font:600 18px -apple-system,'Segoe UI',Inter,sans-serif;fill:#e7ebf5}
+      .s{font:400 13.5px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#8a92a8}
+      .e{font:400 13px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#6b7389}
+      .card{fill:#151b2b;stroke:#232b40;stroke-width:1.25}
+    </style>
+  </defs>
+  <rect width="1200" height="250" rx="18" fill="url(#bg)"/>
+  <rect x=".5" y=".5" width="1199" height="249" rx="18" fill="none" stroke="#1f2638"/>
+
+  <!-- proxy bracket -->
+  <rect x="262" y="26" width="436" height="150" rx="14" fill="none" stroke="#2c4a77" stroke-dasharray="4 5"/>
+  <text x="480" y="46" class="lab" fill="#7cc4ff" text-anchor="middle">AI PRIVACY LAYER</text>
+  <rect x="902" y="26" width="212" height="150" rx="14" fill="none" stroke="#2c4a77" stroke-dasharray="4 5"/>
+  <text x="1008" y="46" class="lab" fill="#7cc4ff" text-anchor="middle">AI PRIVACY LAYER</text>
+
+  <!-- boxes -->
+  <g transform="translate(46 62)"><rect width="176" height="96" rx="12" class="card"/>
+    <text x="18" y="22" class="lab" fill="#8a92a8">01</text><text x="18" y="50" class="h">Your app</text><text x="18" y="72" class="s">real customer data</text></g>
+  <g transform="translate(282 62)"><rect width="176" height="96" rx="12" class="card"/>
+    <text x="18" y="22" class="lab" fill="#c9a7ff">02</text><text x="18" y="50" class="h">Detect</text><text x="18" y="72" class="s">regex ∥ spaCy NER</text></g>
+  <g transform="translate(502 62)"><rect width="176" height="96" rx="12" class="card"/>
+    <text x="18" y="22" class="lab" fill="#ffcf6e">03</text><text x="18" y="50" class="h">Tokenize</text><text x="18" y="72" class="s">value → {{TYPE_N}}</text></g>
+  <g transform="translate(718 62)"><rect width="164" height="96" rx="12" class="card" stroke="#3a3350"/>
+    <text x="18" y="22" class="lab" fill="#ff9f7d">04</text><text x="18" y="50" class="h">LLM provider</text><text x="18" y="72" class="s">GPT · Claude</text></g>
+  <g transform="translate(922 62)"><rect width="172" height="96" rx="12" class="card"/>
+    <text x="18" y="22" class="lab" fill="#5fd3b5">05</text><text x="18" y="50" class="h">Restore</text><text x="18" y="72" class="s">{{TYPE_N}} → value</text></g>
+
+  <!-- arrows -->
+  <line x1="224" y1="110" x2="278" y2="110" stroke="#3a4766" stroke-width="1.6" marker-end="url(#ar)"/>
+  <line x1="460" y1="110" x2="498" y2="110" stroke="#3a4766" stroke-width="1.6" marker-end="url(#ar)"/>
+  <line x1="680" y1="110" x2="714" y2="110" stroke="#ffcf6e" stroke-width="1.6" marker-end="url(#ar)"/>
+  <line x1="884" y1="110" x2="918" y2="110" stroke="#ffcf6e" stroke-width="1.6" marker-end="url(#ar)"/>
+  <!-- return -->
+  <path d="M1008 176 V206 H134 V164" fill="none" stroke="#3a4766" stroke-width="1.6" marker-end="url(#ar)"/>
+  <text x="571" y="226" class="e" text-anchor="middle" fill="#5fd3b5">amber = tokens only   ·   reply returns with real values, mappings discarded</text>
+
+  <!-- moving dot -->
+  <circle r="4" fill="#7cc4ff"><animateMotion dur="5s" repeatCount="indefinite" path="M224 110 H918 M1008 176 V206 H134 V164"/></circle>
+</svg>
