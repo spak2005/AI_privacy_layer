@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 470" width="1200" height="470">
+  <title>Before and after: the app sends real personal data, the model provider only sees tokens, and the app gets the real values back</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#111522"/><stop offset="1" stop-color="#0b0e17"/></linearGradient>
+    <style>
+      .lab{font:600 11px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.16em}
+      .tx{font:400 15px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#d6dbe8}
+      .dim{font:400 12px ui-monospace,SFMono-Regular,Menlo,monospace;fill:#6b7389}
+      .cap{font:400 12.5px -apple-system,'Segoe UI',Inter,sans-serif;fill:#8a92a8}
+      .stat{font:600 13px -apple-system,'Segoe UI',Inter,sans-serif;fill:#e7ebf5}
+      .per{fill:#c9a7ff}.org{fill:#7cc4ff}.loc{fill:#5fd3b5}.eml{fill:#ffcf6e}.phn{fill:#ff9f7d}.crd{fill:#ff7fa3}
+      .card{fill:#151b2b;stroke:#232b40;stroke-width:1.25}
+    </style>
+  </defs>
+  <rect width="1200" height="470" rx="18" fill="url(#bg)"/>
+  <rect x=".5" y=".5" width="1199" height="469" rx="18" fill="none" stroke="#1f2638"/>
+
+  <!-- 1 -->
+  <text x="40" y="50" class="lab" fill="#8a92a8">01 · YOUR APP SENDS</text>
+  <rect x="40" y="66" width="350" height="218" rx="12" class="card"/>
+  <text x="62" y="104" class="tx">Hi, I'm <tspan class="per">Sarah Chen</tspan> from</text>
+  <text x="62" y="132" class="tx"><tspan class="org">Acme Corp</tspan> in <tspan class="loc">Boston</tspan>.</text>
+  <text x="62" y="160" class="tx">Email me at</text>
+  <text x="62" y="188" class="tx"><tspan class="eml">sarah.chen@acme.com</tspan> or</text>
+  <text x="62" y="216" class="tx">call <tspan class="phn">617-555-0142</tspan>. My</text>
+  <text x="62" y="244" class="tx">card is <tspan class="crd">4532-1234-5678-9010</tspan>.</text>
+
+  <!-- arrow 1 -->
+  <line x1="398" y1="175" x2="420" y2="175" stroke="#2f3a57" stroke-width="2"/>
+  <circle cx="398" cy="175" r="3.5" fill="#7cc4ff"><animate attributeName="cx" values="398;420" dur="1.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="1.4s" repeatCount="indefinite"/></circle>
+
+  <!-- 2 -->
+  <text x="425" y="50" class="lab" fill="#7cc4ff">02 · THE MODEL PROVIDER SEES</text>
+  <rect x="425" y="66" width="350" height="218" rx="12" class="card" stroke="#2c4a77"/>
+  <text x="447" y="104" class="tx">Hi, I'm <tspan class="per">{{PERSON_1}}</tspan></text>
+  <text x="447" y="132" class="tx">from <tspan class="org">{{ORG_1}}</tspan> in</text>
+  <text x="447" y="160" class="tx"><tspan class="loc">{{LOCATION_1}}</tspan>. Email me</text>
+  <text x="447" y="188" class="tx">at <tspan class="eml">{{EMAIL_1}}</tspan> or call</text>
+  <text x="447" y="216" class="tx"><tspan class="phn">{{PHONE_1}}</tspan>. My card is</text>
+  <text x="447" y="244" class="tx"><tspan class="crd">{{CREDIT_CARD_1}}</tspan>.</text>
+
+  <!-- arrow 2 -->
+  <line x1="783" y1="175" x2="805" y2="175" stroke="#2f3a57" stroke-width="2"/>
+  <circle cx="783" cy="175" r="3.5" fill="#5fd3b5"><animate attributeName="cx" values="783;805" dur="1.4s" begin=".7s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="1.4s" begin=".7s" repeatCount="indefinite"/></circle>
+
+  <!-- 3 -->
+  <text x="810" y="50" class="lab" fill="#5fd3b5">03 · YOUR APP GETS BACK</text>
+  <rect x="810" y="66" width="350" height="218" rx="12" class="card"/>
+  <text x="832" y="98" class="dim">model replied:</text>
+  <text x="832" y="120" class="dim">Thanks {{PERSON_1}}. I'll</text>
+  <text x="832" y="140" class="dim">email {{EMAIL_1}}.</text>
+  <line x1="832" y1="158" x2="1138" y2="158" stroke="#232b40"/>
+  <text x="832" y="182" class="dim" fill="#5fd3b5">restored by the proxy:</text>
+  <text x="832" y="210" class="tx">Thanks <tspan class="per">Sarah Chen</tspan>. I'll</text>
+  <text x="832" y="238" class="tx">email</text>
+  <text x="832" y="266" class="tx"><tspan class="eml">sarah.chen@acme.com</tspan>.</text>
+
+  <!-- stats -->
+  <g transform="translate(40 322)">
+    <rect width="350" height="62" rx="12" class="card"/>
+    <text x="22" y="28" class="stat">6 values caught in one message</text>
+    <text x="22" y="48" class="cap">regex for structure, spaCy for names</text>
+  </g>
+  <g transform="translate(425 322)">
+    <rect width="350" height="62" rx="12" class="card"/>
+    <text x="22" y="28" class="stat">≈ 6 ms added per request</text>
+    <text x="22" y="48" class="cap">median on an Apple M3 Pro; the LLM call takes seconds</text>
+  </g>
+  <g transform="translate(810 322)">
+    <rect width="350" height="62" rx="12" class="card"/>
+    <text x="22" y="28" class="stat">One line to adopt</text>
+    <text x="22" y="48" class="cap">point your client at the proxy URL</text>
+  </g>
+
+  <g transform="translate(40 418)" class="cap">
+    <circle cx="5" cy="-4" r="5" class="per"/><text x="16" y="0">person</text>
+    <circle cx="85" cy="-4" r="5" class="org"/><text x="96" y="0">organisation</text>
+    <circle cx="200" cy="-4" r="5" class="loc"/><text x="211" y="0">location</text>
+    <circle cx="285" cy="-4" r="5" class="eml"/><text x="296" y="0">email</text>
+    <circle cx="350" cy="-4" r="5" class="phn"/><text x="361" y="0">phone</text>
+    <circle cx="420" cy="-4" r="5" class="crd"/><text x="431" y="0">card</text>
+    <text x="1120" y="0" text-anchor="end" fill="#5a6278">Real output of the tokenizer on this message. The model reply is illustrative.</text>
+  </g>
+</svg>
